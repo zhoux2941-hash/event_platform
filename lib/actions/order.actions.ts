@@ -6,9 +6,7 @@ import { redirect } from 'next/navigation';
 import { handleError } from '../utils';
 import { connectToDatabase } from '../database';
 import Order from '../database/models/order.model';
-import Event from '../database/models/event.model';
 import {ObjectId} from 'mongodb';
-import User from '../database/models/user.model';
 
 export const checkoutOrder = async (order: CheckoutOrderParams) => {
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
@@ -47,7 +45,14 @@ export const checkoutOrder = async (order: CheckoutOrderParams) => {
 export const createOrder = async (order: CreateOrderParams) => {
   try {
     await connectToDatabase();
-    
+
+    // Idempotency: if an order with this stripeId already exists (e.g. Stripe
+    // webhook retry), return the existing record instead of creating a duplicate.
+    const existingOrder = await Order.findOne({ stripeId: order.stripeId });
+    if (existingOrder) {
+      return JSON.parse(JSON.stringify(existingOrder));
+    }
+
     const newOrder = await Order.create({
       ...order,
       event: order.eventId,
@@ -121,27 +126,67 @@ export async function getOrdersByUser({ userId, limit = 3, page }: GetOrdersByUs
   try {
     await connectToDatabase()
 
+    if (!userId) return { data: [], totalPages: 0 }
+
     const skipAmount = (Number(page) - 1) * limit
-    const conditions = { buyer: userId }
 
-    const orders = await Order.distinct('event._id')
-      .find(conditions)
-      .sort({ createdAt: 'desc' })
-      .skip(skipAmount)
-      .limit(limit)
-      .populate({
-        path: 'event',
-        model: Event,
-        populate: {
-          path: 'organizer',
-          model: User,
-          select: '_id firstName lastName',
+    // Use an aggregation pipeline so that:
+    //  1. Duplicate orders for the same event are collapsed ($group on event).
+    //  2. The total count and the paged slice come from the *same* dataset ($facet),
+    //     which keeps totalPages perfectly in sync with the returned rows.
+    //  3. Event + organiser are populated via $lookup (no separate populate call).
+    const pipeline: any[] = [
+      { $match: { buyer: new ObjectId(userId) } },
+      {
+        $group: {
+          _id: '$event',
+          orderId: { $first: '$_id' },
+          createdAt: { $max: '$createdAt' },
         },
-      })
+      },
+      { $sort: { createdAt: -1 } },
+      {
+        $facet: {
+          data: [
+            { $skip: skipAmount },
+            { $limit: limit },
+            {
+              $lookup: {
+                from: 'events',
+                localField: '_id',
+                foreignField: '_id',
+                as: 'event',
+              },
+            },
+            { $unwind: '$event' },
+            {
+              $lookup: {
+                from: 'users',
+                localField: 'event.organizer',
+                foreignField: '_id',
+                as: 'event.organizer',
+              },
+            },
+            {
+              $addFields: {
+                'event.organizer': { $arrayElemAt: ['$event.organizer', 0] },
+              },
+            },
+          ],
+          totalCount: [{ $count: 'count' }],
+        },
+      },
+    ]
 
-    const ordersCount = await Order.distinct('event._id').countDocuments(conditions)
+    const [result] = await Order.aggregate(pipeline)
 
-    return { data: JSON.parse(JSON.stringify(orders)), totalPages: Math.ceil(ordersCount / limit) }
+    const orders = result?.data || []
+    const ordersCount = result?.totalCount?.[0]?.count || 0
+
+    return {
+      data: JSON.parse(JSON.stringify(orders.map((o: any) => o.event))),
+      totalPages: Math.ceil(ordersCount / limit),
+    }
   } catch (error) {
     handleError(error)
   }

@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   try {
     event = stripe.webhooks.constructEvent(body, sig, endpointSecret)
   } catch (err) {
-    return NextResponse.json({ message: 'Webhook error', error: err })
+    return NextResponse.json({ message: 'Webhook error', error: err }, { status: 400 })
   }
 
   // Get the ID and type
@@ -31,8 +31,12 @@ export async function POST(request: Request) {
       createdAt: new Date(),
     }
 
-    const newOrder = await createOrder(order)
-    return NextResponse.json({ message: 'OK', order: newOrder })
+    try {
+      const newOrder = await createOrder(order)
+      return NextResponse.json({ message: 'OK', order: newOrder })
+    } catch (err) {
+      return NextResponse.json({ message: 'Error creating order', error: err }, { status: 500 })
+    }
   }
 
   return new Response('', { status: 200 })
