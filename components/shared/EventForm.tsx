@@ -11,7 +11,7 @@ import { eventDefaultValues } from "@/constants"
 import Dropdown from "./Dropdown"
 import { Textarea } from "@/components/ui/textarea"
 import { FileUploader } from "./FileUploader"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import Image from "next/image"
 import DatePicker from "react-datepicker";
 import { useUploadThing } from '@/lib/uploadthing'
@@ -32,7 +32,10 @@ type EventFormProps = {
 
 const EventForm = ({ userId, type, event, eventId }: EventFormProps) => {
   const [files, setFiles] = useState<File[]>([])
-  const initialValues = event && type === 'Update' 
+  const [isPending, setIsPending] = useState(false)
+  // Ref for synchronous double-click guard — survives between renders
+  const submittingRef = useRef(false)
+  const initialValues = event && type === 'Update'
     ? { 
       ...event, 
       startDateTime: new Date(event.startDateTime), 
@@ -49,20 +52,25 @@ const EventForm = ({ userId, type, event, eventId }: EventFormProps) => {
   })
  
   async function onSubmit(values: z.infer<typeof eventFormSchema>) {
-    let uploadedImageUrl = values.imageUrl;
+    // Synchronous guard prevents double-clicks even before React re-renders
+    if (submittingRef.current) return
+    submittingRef.current = true
+    setIsPending(true)
 
-    if(files.length > 0) {
-      const uploadedImages = await startUpload(files)
+    try {
+      let uploadedImageUrl = values.imageUrl;
 
-      if(!uploadedImages) {
-        return
+      if(files.length > 0) {
+        const uploadedImages = await startUpload(files)
+
+        if(!uploadedImages) {
+          return
+        }
+
+        uploadedImageUrl = uploadedImages[0].url
       }
 
-      uploadedImageUrl = uploadedImages[0].url
-    }
-
-    if(type === 'Create') {
-      try {
+      if(type === 'Create') {
         const newEvent = await createEvent({
           event: { ...values, imageUrl: uploadedImageUrl },
           userId,
@@ -73,18 +81,14 @@ const EventForm = ({ userId, type, event, eventId }: EventFormProps) => {
           form.reset();
           router.push(`/events/${newEvent._id}`)
         }
-      } catch (error) {
-        console.log(error);
-      }
-    }
-
-    if(type === 'Update') {
-      if(!eventId) {
-        router.back()
-        return;
       }
 
-      try {
+      if(type === 'Update') {
+        if(!eventId) {
+          router.back()
+          return;
+        }
+
         const updatedEvent = await updateEvent({
           userId,
           event: { ...values, imageUrl: uploadedImageUrl, _id: eventId },
@@ -95,9 +99,13 @@ const EventForm = ({ userId, type, event, eventId }: EventFormProps) => {
           form.reset();
           router.push(`/events/${updatedEvent._id}`)
         }
-      } catch (error) {
-        console.log(error);
       }
+    } catch (error) {
+      console.log(error);
+    } finally {
+      // Re-enable form if we land back here (error or navigation didn't unmount)
+      submittingRef.current = false
+      setIsPending(false)
     }
   }
 
@@ -318,13 +326,13 @@ const EventForm = ({ userId, type, event, eventId }: EventFormProps) => {
         </div>
 
 
-        <Button 
+        <Button
           type="submit"
           size="lg"
-          disabled={form.formState.isSubmitting}
+          disabled={isPending}
           className="button col-span-2 w-full"
         >
-          {form.formState.isSubmitting ? (
+          {isPending ? (
             'Submitting...'
           ): `${type} Event `}</Button>
       </form>
