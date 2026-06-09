@@ -91,3 +91,23 @@ export const handleError = (error: unknown) => {
   console.error(error)
   throw new Error(typeof error === 'string' ? error : JSON.stringify(error))
 }
+
+export const PLACEHOLDER_IMAGE = '/assets/images/placeholder.png'
+
+export function isValidImageUrl(url: unknown): boolean {
+  if (!url || typeof url !== 'string') return false
+  const trimmed = url.trim()
+  if (trimmed.length === 0) return false
+  if (trimmed.startsWith('/')) return true
+  if (trimmed.startsWith('blob:')) return true
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+export function getValidImageUrl(url: unknown): string {
+  return isValidImageUrl(url) ? (url as string).trim() : PLACEHOLDER_IMAGE
+}

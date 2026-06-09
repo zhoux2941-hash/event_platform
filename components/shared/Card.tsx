@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
 import { DeleteConfirmation } from './DeleteConfirmation'
+import { SafeImage } from './SafeImage'
 
 type CardProps = {
   event: IEvent,
@@ -20,11 +21,18 @@ const Card = ({ event, hasOrderLink, hidePrice }: CardProps) => {
 
   return (
     <div className="group relative flex min-h-[380px] w-full max-w-[400px] flex-col overflow-hidden rounded-xl bg-white shadow-md transition-all hover:shadow-lg md:min-h-[438px]">
-      <Link 
+      <Link
         href={`/events/${event._id}`}
-        style={{backgroundImage: `url(${event.imageUrl})`}}
-        className="flex-center flex-grow bg-gray-50 bg-cover bg-center text-grey-500"
-      />
+        className="relative flex-grow bg-gray-50 overflow-hidden"
+      >
+        <SafeImage
+          src={event.imageUrl}
+          alt={event.title}
+          fill
+          sizes="(max-width: 400px) 100vw, 400px"
+          className="object-cover object-center"
+        />
+      </Link>
       {/* IS EVENT CREATOR ... */}
 
       {isEventCreator && !hidePrice && (

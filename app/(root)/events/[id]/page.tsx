@@ -4,6 +4,7 @@ import { getEventById, getRelatedEventsByCategory } from '@/lib/actions/event.ac
 import { formatDateTime } from '@/lib/utils';
 import { SearchParamProps } from '@/types'
 import Image from 'next/image';
+import { SafeImage } from '@/components/shared/SafeImage';
 
 const EventDetails = async ({ params: { id }, searchParams }: SearchParamProps) => {
   const event = await getEventById(id);
@@ -18,9 +19,9 @@ const EventDetails = async ({ params: { id }, searchParams }: SearchParamProps) 
     <>
     <section className="flex justify-center bg-primary-50 bg-dotted-pattern bg-contain">
       <div className="grid grid-cols-1 md:grid-cols-2 2xl:max-w-7xl">
-        <Image 
+        <SafeImage
           src={event.imageUrl}
-          alt="hero image"
+          alt={event.title || "Event image"}
           width={1000}
           height={1000}
           className="h-full min-h-[300px] object-cover object-center"
