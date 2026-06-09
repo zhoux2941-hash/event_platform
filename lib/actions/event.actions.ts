@@ -7,6 +7,7 @@ import Event from '@/lib/database/models/event.model'
 import User from '@/lib/database/models/user.model'
 import Category from '@/lib/database/models/category.model'
 import { handleError } from '@/lib/utils'
+import { auth } from '@clerk/nextjs'
 
 import {
   CreateEventParams,
@@ -64,8 +65,12 @@ export async function updateEvent({ userId, event, path }: UpdateEventParams) {
   try {
     await connectToDatabase()
 
+    const { sessionClaims } = auth()
+    const authenticatedUserId = sessionClaims?.userId as string
+    if (!authenticatedUserId) throw new Error('Unauthorized')
+
     const eventToUpdate = await Event.findById(event._id)
-    if (!eventToUpdate || eventToUpdate.organizer.toHexString() !== userId) {
+    if (!eventToUpdate || eventToUpdate.organizer.toHexString() !== authenticatedUserId) {
       throw new Error('Unauthorized or event not found')
     }
 
@@ -86,6 +91,15 @@ export async function updateEvent({ userId, event, path }: UpdateEventParams) {
 export async function deleteEvent({ eventId, path }: DeleteEventParams) {
   try {
     await connectToDatabase()
+
+    const { sessionClaims } = auth()
+    const userId = sessionClaims?.userId as string
+    if (!userId) throw new Error('Unauthorized')
+
+    const eventToDelete = await Event.findById(eventId)
+    if (!eventToDelete || eventToDelete.organizer.toHexString() !== userId) {
+      throw new Error('Unauthorized or event not found')
+    }
 
     const deletedEvent = await Event.findByIdAndDelete(eventId)
     if (deletedEvent) revalidatePath(path)

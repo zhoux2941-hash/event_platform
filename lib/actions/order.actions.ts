@@ -9,6 +9,7 @@ import Order from '../database/models/order.model';
 import Event from '../database/models/event.model';
 import {ObjectId} from 'mongodb';
 import User from '../database/models/user.model';
+import { auth } from '@clerk/nextjs'
 
 export const checkoutOrder = async (order: CheckoutOrderParams) => {
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
@@ -66,6 +67,16 @@ export async function getOrdersByEvent({ searchString, eventId }: GetOrdersByEve
     await connectToDatabase()
 
     if (!eventId) throw new Error('Event ID is required')
+
+    const { sessionClaims } = auth()
+    const userId = sessionClaims?.userId as string
+    if (!userId) throw new Error('Unauthorized')
+
+    const event = await Event.findById(eventId)
+    if (!event || event.organizer.toHexString() !== userId) {
+      throw new Error('Unauthorized or event not found')
+    }
+
     const eventObjectId = new ObjectId(eventId)
 
     const orders = await Order.aggregate([
