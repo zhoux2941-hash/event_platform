@@ -47,12 +47,18 @@ export const checkoutOrder = async (order: CheckoutOrderParams) => {
 export const createOrder = async (order: CreateOrderParams) => {
   try {
     await connectToDatabase();
-    
-    const newOrder = await Order.create({
-      ...order,
-      event: order.eventId,
-      buyer: order.buyerId,
-    });
+
+    const newOrder = await Order.findOneAndUpdate(
+      { stripeId: order.stripeId },
+      {
+        $setOnInsert: {
+          ...order,
+          event: order.eventId,
+          buyer: order.buyerId,
+        },
+      },
+      { upsert: true, new: true }
+    );
 
     return JSON.parse(JSON.stringify(newOrder));
   } catch (error) {
@@ -122,13 +128,32 @@ export async function getOrdersByUser({ userId, limit = 3, page }: GetOrdersByUs
     await connectToDatabase()
 
     const skipAmount = (Number(page) - 1) * limit
-    const conditions = { buyer: userId }
+    const conditions = { buyer: new ObjectId(userId) }
 
-    const orders = await Order.distinct('event._id')
-      .find(conditions)
-      .sort({ createdAt: 'desc' })
-      .skip(skipAmount)
-      .limit(limit)
+    const [result] = await Order.aggregate([
+      { $match: conditions },
+      { $sort: { createdAt: -1 as const } },
+      {
+        $group: {
+          _id: '$event',
+          orderId: { $first: '$_id' },
+          createdAt: { $first: '$createdAt' },
+        },
+      },
+      { $sort: { createdAt: -1 as const } },
+      {
+        $facet: {
+          data: [{ $skip: skipAmount }, { $limit: limit }],
+          totalCount: [{ $count: 'count' }],
+        },
+      },
+    ])
+
+    const orderIds = result.data.map((item: any) => item.orderId)
+    const totalCount = result.totalCount[0]?.count || 0
+
+    const orders = await Order.find({ _id: { $in: orderIds } })
+      .sort({ createdAt: -1 })
       .populate({
         path: 'event',
         model: Event,
@@ -139,9 +164,7 @@ export async function getOrdersByUser({ userId, limit = 3, page }: GetOrdersByUs
         },
       })
 
-    const ordersCount = await Order.distinct('event._id').countDocuments(conditions)
-
-    return { data: JSON.parse(JSON.stringify(orders)), totalPages: Math.ceil(ordersCount / limit) }
+    return { data: JSON.parse(JSON.stringify(orders)), totalPages: Math.ceil(totalCount / limit) }
   } catch (error) {
     handleError(error)
   }
