@@ -1,6 +1,7 @@
 import EventForm from "@/components/shared/EventForm"
 import { getEventById } from "@/lib/actions/event.actions"
 import { auth } from "@clerk/nextjs";
+import { notFound } from "next/navigation";
 
 type UpdateEventProps = {
   params: {
@@ -14,6 +15,12 @@ const UpdateEvent = async ({ params: { id } }: UpdateEventProps) => {
   const userId = sessionClaims?.userId as string;
   const event = await getEventById(id)
 
+  // Page-level ownership guard: only the organizer may see the update form.
+  // Use notFound() so we don't even confirm the event exists to non-owners.
+  if (!event || event.organizer._id !== userId) {
+    notFound()
+  }
+
   return (
     <>
       <section className="bg-primary-50 bg-dotted-pattern bg-cover bg-center py-5 md:py-10">
@@ -21,11 +28,11 @@ const UpdateEvent = async ({ params: { id } }: UpdateEventProps) => {
       </section>
 
       <div className="wrapper my-8">
-        <EventForm 
-          type="Update" 
-          event={event} 
-          eventId={event._id} 
-          userId={userId} 
+        <EventForm
+          type="Update"
+          event={event}
+          eventId={event._id}
+          userId={userId}
         />
       </div>
     </>

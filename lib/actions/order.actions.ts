@@ -61,12 +61,18 @@ export const createOrder = async (order: CreateOrderParams) => {
 }
 
 // GET ORDERS BY EVENT
-export async function getOrdersByEvent({ searchString, eventId }: GetOrdersByEventParams) {
+export async function getOrdersByEvent({ searchString, eventId, userId }: GetOrdersByEventParams) {
   try {
     await connectToDatabase()
 
     if (!eventId) throw new Error('Event ID is required')
     const eventObjectId = new ObjectId(eventId)
+
+    // Query-layer ownership guard: only the event organizer may view orders.
+    const event = await Event.findById(eventObjectId)
+    if (!event || event.organizer.toHexString() !== userId) {
+      throw new Error('Unauthorized or event not found')
+    }
 
     const orders = await Order.aggregate([
       {

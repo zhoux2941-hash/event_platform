@@ -83,9 +83,15 @@ export async function updateEvent({ userId, event, path }: UpdateEventParams) {
 }
 
 // DELETE
-export async function deleteEvent({ eventId, path }: DeleteEventParams) {
+export async function deleteEvent({ eventId, path, userId }: DeleteEventParams) {
   try {
     await connectToDatabase()
+
+    // Ownership guard: only the organizer may delete the event.
+    const eventToDelete = await Event.findById(eventId)
+    if (!eventToDelete || eventToDelete.organizer.toHexString() !== userId) {
+      throw new Error('Unauthorized or event not found')
+    }
 
     const deletedEvent = await Event.findByIdAndDelete(eventId)
     if (deletedEvent) revalidatePath(path)

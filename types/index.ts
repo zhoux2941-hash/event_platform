@@ -54,6 +54,7 @@ export type UpdateEventParams = {
 export type DeleteEventParams = {
   eventId: string
   path: string
+  userId: string
 }
 
 export type GetAllEventsParams = {
@@ -123,6 +124,7 @@ export type CreateOrderParams = {
 export type GetOrdersByEventParams = {
   eventId: string
   searchString: string
+  userId: string
 }
 
 export type GetOrdersByUserParams = {

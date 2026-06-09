@@ -18,7 +18,7 @@ import {
 
 import { deleteEvent } from '@/lib/actions/event.actions'
 
-export const DeleteConfirmation = ({ eventId }: { eventId: string }) => {
+export const DeleteConfirmation = ({ eventId, userId }: { eventId: string, userId: string }) => {
   const pathname = usePathname()
   let [isPending, startTransition] = useTransition()
 
@@ -42,7 +42,7 @@ export const DeleteConfirmation = ({ eventId }: { eventId: string }) => {
           <AlertDialogAction
             onClick={() =>
               startTransition(async () => {
-                await deleteEvent({ eventId, path: pathname })
+                await deleteEvent({ eventId, path: pathname, userId })
               })
             }>
             {isPending ? 'Deleting...' : 'Delete'}
