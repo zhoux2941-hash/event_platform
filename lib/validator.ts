@@ -10,5 +10,18 @@ export const eventFormSchema = z.object({
   categoryId: z.string(),
   price: z.string(),
   isFree: z.boolean(),
-  url: z.string().url()
-})
+  url: z.string().url('Please enter a valid URL').or(z.literal('')).optional(),
+}).refine(
+  (data) => {
+    // Free events don't need a price; paid events must have a valid price
+    if (!data.isFree) {
+      const price = parseFloat(data.price);
+      return !isNaN(price) && price >= 0;
+    }
+    return true;
+  },
+  {
+    message: 'Please enter a valid price for paid events',
+    path: ['price'],
+  }
+)

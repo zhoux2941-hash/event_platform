@@ -20,12 +20,14 @@ const Checkout = ({ event, userId }: { event: IEvent, userId: string }) => {
     }
   }, []);
 
+  const isActuallyFree = event.isFree || !event.price || isNaN(Number(event.price));
+
   const onCheckout = async () => {
     const order = {
       eventTitle: event.title,
       eventId: event._id,
-      price: event.price,
-      isFree: event.isFree,
+      price: event.price || '0',
+      isFree: isActuallyFree,
       buyerId: userId
     }
 
@@ -35,7 +37,7 @@ const Checkout = ({ event, userId }: { event: IEvent, userId: string }) => {
   return (
     <form action={onCheckout} method="post">
       <Button type="submit" role="link" size="lg" className="button sm:w-fit">
-        {event.isFree ? 'Get Ticket' : 'Buy Ticket'}
+        {isActuallyFree ? 'Get Ticket' : 'Buy Ticket'}
       </Button>
     </form>
   )
