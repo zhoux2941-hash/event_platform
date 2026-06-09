@@ -11,7 +11,7 @@ import { eventDefaultValues } from "@/constants"
 import Dropdown from "./Dropdown"
 import { Textarea } from "@/components/ui/textarea"
 import { FileUploader } from "./FileUploader"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import Image from "next/image"
 import DatePicker from "react-datepicker";
 import { useUploadThing } from '@/lib/uploadthing'
@@ -32,6 +32,16 @@ type EventFormProps = {
 
 const EventForm = ({ userId, type, event, eventId }: EventFormProps) => {
   const [files, setFiles] = useState<File[]>([])
+  const submittingRef = useRef(false)
+  const uploadedFilesRef = useRef<File[]>([])
+  const uploadedUrlRef = useRef<string | null>(null)
+
+  const handleSetFiles = (newFiles: File[]) => {
+    setFiles(newFiles)
+    uploadedFilesRef.current = []
+    uploadedUrlRef.current = null
+  }
+
   const initialValues = event && type === 'Update' 
     ? { 
       ...event, 
@@ -49,61 +59,82 @@ const EventForm = ({ userId, type, event, eventId }: EventFormProps) => {
   })
  
   async function onSubmit(values: z.infer<typeof eventFormSchema>) {
-    let uploadedImageUrl = values.imageUrl;
+    if (submittingRef.current) return
+    submittingRef.current = true
 
-    if(files.length > 0) {
-      const uploadedImages = await startUpload(files)
+    try {
+      let uploadedImageUrl = values.imageUrl;
 
-      if(!uploadedImages) {
-        return
-      }
+      if(files.length > 0) {
+        const isSameFiles =
+          files.length === uploadedFilesRef.current.length &&
+          files.every((f, i) =>
+            f === uploadedFilesRef.current[i] ||
+            (f.name === uploadedFilesRef.current[i]?.name && f.size === uploadedFilesRef.current[i]?.size)
+          )
 
-      uploadedImageUrl = uploadedImages[0].url
-    }
+        if (isSameFiles && uploadedUrlRef.current) {
+          uploadedImageUrl = uploadedUrlRef.current
+        } else {
+          const uploadedImages = await startUpload(files)
 
-    if(type === 'Create') {
-      try {
-        const newEvent = await createEvent({
-          event: { ...values, imageUrl: uploadedImageUrl },
-          userId,
-          path: '/profile'
-        })
+          if(!uploadedImages) {
+            return
+          }
 
-        if(newEvent) {
-          form.reset();
-          router.push(`/events/${newEvent._id}`)
+          uploadedImageUrl = uploadedImages[0].url
+          uploadedFilesRef.current = files
+          uploadedUrlRef.current = uploadedImageUrl
         }
-      } catch (error) {
-        console.log(error);
-      }
-    }
-
-    if(type === 'Update') {
-      if(!eventId) {
-        router.back()
-        return;
       }
 
-      try {
-        const updatedEvent = await updateEvent({
-          userId,
-          event: { ...values, imageUrl: uploadedImageUrl, _id: eventId },
-          path: `/events/${eventId}`
-        })
+      if(type === 'Create') {
+        try {
+          const newEvent = await createEvent({
+            event: { ...values, imageUrl: uploadedImageUrl },
+            userId,
+            path: '/profile'
+          })
 
-        if(updatedEvent) {
-          form.reset();
-          router.push(`/events/${updatedEvent._id}`)
+          if(newEvent) {
+            form.reset();
+            router.push(`/events/${newEvent._id}`)
+          }
+        } catch (error) {
+          console.log(error);
         }
-      } catch (error) {
-        console.log(error);
       }
+
+      if(type === 'Update') {
+        if(!eventId) {
+          router.back()
+          return;
+        }
+
+        try {
+          const updatedEvent = await updateEvent({
+            userId,
+            event: { ...values, imageUrl: uploadedImageUrl, _id: eventId },
+            path: `/events/${eventId}`
+          })
+
+          if(updatedEvent) {
+            form.reset();
+            router.push(`/events/${updatedEvent._id}`)
+          }
+        } catch (error) {
+          console.log(error);
+        }
+      }
+    } finally {
+      submittingRef.current = false
     }
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5" aria-busy={form.formState.isSubmitting}>
+        <fieldset disabled={form.formState.isSubmitting} className="flex flex-col gap-5">
         <div className="flex flex-col gap-5 md:flex-row">
           <FormField
             control={form.control}
@@ -153,7 +184,7 @@ const EventForm = ({ userId, type, event, eventId }: EventFormProps) => {
                     <FileUploader 
                       onFieldChange={field.onChange}
                       imageUrl={field.value}
-                      setFiles={setFiles}
+                      setFiles={handleSetFiles}
                     />
                   </FormControl>
                   <FormMessage />
@@ -316,9 +347,9 @@ const EventForm = ({ userId, type, event, eventId }: EventFormProps) => {
               )}
             />
         </div>
+        </fieldset>
 
-
-        <Button 
+        <Button
           type="submit"
           size="lg"
           disabled={form.formState.isSubmitting}

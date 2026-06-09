@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, Dispatch, SetStateAction } from 'react'
+import { useCallback } from 'react'
 import type { FileWithPath } from '@uploadthing/react'
 import { useDropzone } from '@uploadthing/react/hooks'
 import { generateClientDropzoneAccept } from 'uploadthing/client'
@@ -11,7 +11,7 @@ import { convertFileToUrl } from '@/lib/utils'
 type FileUploaderProps = {
   onFieldChange: (url: string) => void
   imageUrl: string
-  setFiles: Dispatch<SetStateAction<File[]>>
+  setFiles: (files: File[]) => void
 }
 
 export function FileUploader({ imageUrl, onFieldChange, setFiles }: FileUploaderProps) {
