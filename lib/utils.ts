@@ -4,6 +4,22 @@ import { twMerge } from 'tailwind-merge'
 import qs from 'query-string'
 
 import { UrlQueryParams, RemoveUrlQueryParams } from '@/types'
+import { PLACEHOLDER_IMAGE_URL } from '@/constants'
+
+/**
+ * Checks whether a value is a usable image URL (non-empty http/https/blob/data string).
+ * Returns the original URL when valid, otherwise the placeholder path so
+ * callers can use the return value directly in `src` / `background-image`.
+ */
+export const safeImageUrl = (url: unknown): string => {
+  if (typeof url !== 'string') return PLACEHOLDER_IMAGE_URL
+  const trimmed = url.trim()
+  if (!trimmed) return PLACEHOLDER_IMAGE_URL
+  // Accept absolute http(s) URLs, blob URLs, data URIs, and root-relative paths (e.g. /assets/…)
+  if (/^(https?:\/\/|blob:|data:)/i.test(trimmed)) return trimmed
+  if (trimmed.startsWith('/')) return trimmed
+  return PLACEHOLDER_IMAGE_URL
+}
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))

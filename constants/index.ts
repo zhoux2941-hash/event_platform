@@ -13,6 +13,8 @@ export const headerLinks = [
   },
 ]
 
+export const PLACEHOLDER_IMAGE_URL = '/assets/images/placeholder.png'
+
 export const eventDefaultValues = {
   title: '',
   description: '',

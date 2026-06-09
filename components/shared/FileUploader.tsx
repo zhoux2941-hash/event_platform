@@ -1,12 +1,13 @@
 'use client'
 
-import { useCallback, Dispatch, SetStateAction } from 'react'
+import { useCallback, useEffect, useState, Dispatch, SetStateAction } from 'react'
 import type { FileWithPath } from '@uploadthing/react'
 import { useDropzone } from '@uploadthing/react/hooks'
 import { generateClientDropzoneAccept } from 'uploadthing/client'
 
 import { Button } from '@/components/ui/button'
-import { convertFileToUrl } from '@/lib/utils'
+import { PLACEHOLDER_IMAGE_URL } from '@/constants'
+import { convertFileToUrl, safeImageUrl } from '@/lib/utils'
 
 type FileUploaderProps = {
   onFieldChange: (url: string) => void
@@ -15,6 +16,14 @@ type FileUploaderProps = {
 }
 
 export function FileUploader({ imageUrl, onFieldChange, setFiles }: FileUploaderProps) {
+  // Track whether the preview image failed to load so we can fall back to the
+  // dropzone instead of showing a broken-icon rectangle.
+  const [imgFailed, setImgFailed] = useState(false)
+
+  // Reset the error flag whenever the underlying URL changes (e.g. the user
+  // picks a new local file or the form resets after a server round-trip).
+  useEffect(() => { setImgFailed(false) }, [imageUrl])
+
   const onDrop = useCallback((acceptedFiles: FileWithPath[]) => {
     setFiles(acceptedFiles)
     onFieldChange(convertFileToUrl(acceptedFiles[0]))
@@ -25,13 +34,18 @@ export function FileUploader({ imageUrl, onFieldChange, setFiles }: FileUploader
     accept: 'image/*' ? generateClientDropzoneAccept(['image/*']) : undefined,
   })
 
+  // Only attempt to render the preview when imageUrl is a recognisable URL and
+  // the <img> hasn't errored. This avoids a broken-icon flash for obviously
+  // invalid strings (empty, whitespace, historical garbage).
+  const showPreview = !!imageUrl && !imgFailed && safeImageUrl(imageUrl) !== PLACEHOLDER_IMAGE_URL
+
   return (
     <div
       {...getRootProps()}
       className="flex-center bg-dark-3 flex h-72 cursor-pointer flex-col overflow-hidden rounded-xl bg-grey-50">
       <input {...getInputProps()} className="cursor-pointer" />
 
-      {imageUrl ? (
+      {showPreview ? (
         <div className="flex h-full w-full flex-1 justify-center ">
           <img
             src={imageUrl}
@@ -39,6 +53,7 @@ export function FileUploader({ imageUrl, onFieldChange, setFiles }: FileUploader
             width={250}
             height={250}
             className="w-full object-cover object-center"
+            onError={() => setImgFailed(true)}
           />
         </div>
       ) : (
