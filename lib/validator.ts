@@ -10,5 +10,22 @@ export const eventFormSchema = z.object({
   categoryId: z.string(),
   price: z.string(),
   isFree: z.boolean(),
-  url: z.string().url()
+  url: z.union([z.string().url(), z.literal('')]),
+}).superRefine((data, ctx) => {
+  if (!data.isFree) {
+    const trimmed = data.price.trim();
+    if (!trimmed) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Price is required for paid events',
+        path: ['price'],
+      });
+    } else if (isNaN(Number(trimmed)) || Number(trimmed) < 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Price must be a valid positive number',
+        path: ['price'],
+      });
+    }
+  }
 })
