@@ -78,7 +78,7 @@ export async function getOrdersByEvent({ searchString, eventId }: GetOrdersByEve
         },
       },
       {
-        $unwind: '$buyer',
+        $unwind: { path: '$buyer', preserveNullAndEmptyArrays: true },
       },
       {
         $lookup: {
@@ -89,17 +89,21 @@ export async function getOrdersByEvent({ searchString, eventId }: GetOrdersByEve
         },
       },
       {
-        $unwind: '$event',
+        $unwind: { path: '$event', preserveNullAndEmptyArrays: true },
       },
       {
         $project: {
           _id: 1,
           totalAmount: 1,
           createdAt: 1,
-          eventTitle: '$event.title',
-          eventId: '$event._id',
+          eventTitle: { $ifNull: ['$event.title', 'Deleted event'] },
+          eventId: { $ifNull: ['$event._id', '$event'] },
           buyer: {
-            $concat: ['$buyer.firstName', ' ', '$buyer.lastName'],
+            $cond: {
+              if: { $ifNull: ['$buyer.firstName', false] },
+              then: { $concat: ['$buyer.firstName', ' ', '$buyer.lastName'] },
+              else: 'Deleted user',
+            },
           },
         },
       },

@@ -60,14 +60,17 @@ export async function deleteUser(clerkId: string) {
 
     // Unlink relationships
     await Promise.all([
-      // Update the 'events' collection to remove references to the user
+      // Clear organizer reference on events created by this user
       Event.updateMany(
-        { _id: { $in: userToDelete.events } },
-        { $pull: { organizer: userToDelete._id } }
+        { organizer: userToDelete._id },
+        { $unset: { organizer: '' } }
       ),
 
-      // Update the 'orders' collection to remove references to the user
-      Order.updateMany({ _id: { $in: userToDelete.orders } }, { $unset: { buyer: 1 } }),
+      // Clear buyer reference on orders placed by this user
+      Order.updateMany(
+        { buyer: userToDelete._id },
+        { $unset: { buyer: '' } }
+      ),
     ])
 
     // Delete user
