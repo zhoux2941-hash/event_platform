@@ -78,7 +78,10 @@ export async function getOrdersByEvent({ searchString, eventId }: GetOrdersByEve
         },
       },
       {
-        $unwind: '$buyer',
+        $unwind: {
+          path: '$buyer',
+          preserveNullAndEmptyArrays: true,
+        },
       },
       {
         $lookup: {
@@ -99,13 +102,21 @@ export async function getOrdersByEvent({ searchString, eventId }: GetOrdersByEve
           eventTitle: '$event.title',
           eventId: '$event._id',
           buyer: {
-            $concat: ['$buyer.firstName', ' ', '$buyer.lastName'],
+            $ifNull: [
+              { $concat: ['$buyer.firstName', ' ', '$buyer.lastName'] },
+              'Unknown Buyer',
+            ],
           },
         },
       },
       {
         $match: {
-          $and: [{ eventId: eventObjectId }, { buyer: { $regex: RegExp(searchString, 'i') } }],
+          $and: [
+            { eventId: eventObjectId },
+            ...(searchString
+              ? [{ buyer: { $regex: RegExp(searchString, 'i') } }]
+              : []),
+          ],
         },
       },
     ])

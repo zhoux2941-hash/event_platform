@@ -91,7 +91,7 @@ export type Event = {
     _id: string
     firstName: string
     lastName: string
-  }
+  } | null
   category: {
     _id: string
     name: string

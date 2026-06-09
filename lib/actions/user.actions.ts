@@ -58,16 +58,19 @@ export async function deleteUser(clerkId: string) {
       throw new Error('User not found')
     }
 
-    // Unlink relationships
+    // Unlink relationships by querying foreign keys that reference this user
     await Promise.all([
-      // Update the 'events' collection to remove references to the user
+      // Null out the organizer reference on events created by this user
       Event.updateMany(
-        { _id: { $in: userToDelete.events } },
-        { $pull: { organizer: userToDelete._id } }
+        { organizer: userToDelete._id },
+        { $set: { organizer: null } }
       ),
 
-      // Update the 'orders' collection to remove references to the user
-      Order.updateMany({ _id: { $in: userToDelete.orders } }, { $unset: { buyer: 1 } }),
+      // Null out the buyer reference on orders placed by this user
+      Order.updateMany(
+        { buyer: userToDelete._id },
+        { $set: { buyer: null } }
+      ),
     ])
 
     // Delete user
