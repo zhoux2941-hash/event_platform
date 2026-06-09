@@ -16,6 +16,15 @@ export const checkoutOrder = async (order: CheckoutOrderParams) => {
   const price = order.isFree ? 0 : Number(order.price) * 100;
 
   try {
+    await connectToDatabase();
+
+    // Server-side guard: prevent checkout for ended events
+    const eventDoc = await Event.findById(order.eventId);
+    if (!eventDoc) throw new Error('Event not found');
+    if (new Date(eventDoc.endDateTime) < new Date()) {
+      throw new Error('Event has already ended');
+    }
+
     const session = await stripe.checkout.sessions.create({
       line_items: [
         {

@@ -7,6 +7,7 @@ import Image from 'next/image';
 
 const EventDetails = async ({ params: { id }, searchParams }: SearchParamProps) => {
   const event = await getEventById(id);
+  const hasEventEnded = new Date(event.endDateTime) < new Date();
 
   const relatedEvents = await getRelatedEventsByCategory({
     categoryId: event.category._id,
@@ -16,6 +17,15 @@ const EventDetails = async ({ params: { id }, searchParams }: SearchParamProps) 
 
   return (
     <>
+    {hasEventEnded && (
+      <section className="bg-red-100 border-b border-red-300">
+        <div className="wrapper py-3 text-center">
+          <p className="p-medium-16 text-red-700 font-semibold">
+            This event has ended. Tickets are no longer available.
+          </p>
+        </div>
+      </section>
+    )}
     <section className="flex justify-center bg-primary-50 bg-dotted-pattern bg-contain">
       <div className="grid grid-cols-1 md:grid-cols-2 2xl:max-w-7xl">
         <Image 
