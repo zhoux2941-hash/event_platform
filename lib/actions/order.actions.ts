@@ -15,6 +15,13 @@ export const checkoutOrder = async (order: CheckoutOrderParams) => {
 
   const price = order.isFree ? 0 : Number(order.price) * 100;
 
+  await connectToDatabase()
+  const eventDoc = await Event.findById(order.eventId)
+  if (!eventDoc) throw new Error('Event not found')
+  if (new Date(eventDoc.endDateTime) < new Date()) {
+    throw new Error('This event has already ended')
+  }
+
   try {
     const session = await stripe.checkout.sessions.create({
       line_items: [

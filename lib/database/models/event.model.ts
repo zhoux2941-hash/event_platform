@@ -31,6 +31,8 @@ const EventSchema = new Schema({
   organizer: { type: Schema.Types.ObjectId, ref: 'User' },
 })
 
+EventSchema.index({ endDateTime: 1, startDateTime: 1 })
+
 const Event = models.Event || model('Event', EventSchema);
 
 export default Event;

@@ -7,6 +7,7 @@ import Image from 'next/image';
 
 const EventDetails = async ({ params: { id }, searchParams }: SearchParamProps) => {
   const event = await getEventById(id);
+  const hasEventEnded = new Date(event.endDateTime) < new Date();
 
   const relatedEvents = await getRelatedEventsByCategory({
     categoryId: event.category._id,
@@ -29,6 +30,12 @@ const EventDetails = async ({ params: { id }, searchParams }: SearchParamProps) 
         <div className="flex w-full flex-col gap-8 p-5 md:p-10">
           <div className="flex flex-col gap-6">
             <h2 className='h2-bold'>{event.title}</h2>
+
+            {hasEventEnded && (
+              <div className="rounded-lg bg-red-50 p-4 text-center text-red-600 font-semibold">
+                This event has ended
+              </div>
+            )}
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="flex gap-3">

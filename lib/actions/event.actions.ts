@@ -102,12 +102,16 @@ export async function getAllEvents({ query, limit = 6, page, category }: GetAllE
     const titleCondition = query ? { title: { $regex: query, $options: 'i' } } : {}
     const categoryCondition = category ? await getCategoryByName(category) : null
     const conditions = {
-      $and: [titleCondition, categoryCondition ? { category: categoryCondition._id } : {}],
+      $and: [
+        titleCondition,
+        categoryCondition ? { category: categoryCondition._id } : {},
+        { endDateTime: { $gte: new Date() } },
+      ],
     }
 
     const skipAmount = (Number(page) - 1) * limit
     const eventsQuery = Event.find(conditions)
-      .sort({ createdAt: 'desc' })
+      .sort({ startDateTime: 'asc' })
       .skip(skipAmount)
       .limit(limit)
 
@@ -132,7 +136,7 @@ export async function getEventsByUser({ userId, limit = 6, page }: GetEventsByUs
     const skipAmount = (page - 1) * limit
 
     const eventsQuery = Event.find(conditions)
-      .sort({ createdAt: 'desc' })
+      .sort({ startDateTime: 'desc' })
       .skip(skipAmount)
       .limit(limit)
 
@@ -156,10 +160,16 @@ export async function getRelatedEventsByCategory({
     await connectToDatabase()
 
     const skipAmount = (Number(page) - 1) * limit
-    const conditions = { $and: [{ category: categoryId }, { _id: { $ne: eventId } }] }
+    const conditions = {
+      $and: [
+        { category: categoryId },
+        { _id: { $ne: eventId } },
+        { endDateTime: { $gte: new Date() } },
+      ],
+    }
 
     const eventsQuery = Event.find(conditions)
-      .sort({ createdAt: 'desc' })
+      .sort({ startDateTime: 'asc' })
       .skip(skipAmount)
       .limit(limit)
 

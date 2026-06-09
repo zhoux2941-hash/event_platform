@@ -17,9 +17,10 @@ const Card = ({ event, hasOrderLink, hidePrice }: CardProps) => {
   const userId = sessionClaims?.userId as string;
 
   const isEventCreator = userId === event.organizer._id.toString();
+  const hasEventEnded = new Date(event.endDateTime) < new Date();
 
   return (
-    <div className="group relative flex min-h-[380px] w-full max-w-[400px] flex-col overflow-hidden rounded-xl bg-white shadow-md transition-all hover:shadow-lg md:min-h-[438px]">
+    <div className={`group relative flex min-h-[380px] w-full max-w-[400px] flex-col overflow-hidden rounded-xl bg-white shadow-md transition-all hover:shadow-lg md:min-h-[438px] ${hasEventEnded ? 'opacity-75' : ''}`}>
       <Link 
         href={`/events/${event._id}`}
         style={{backgroundImage: `url(${event.imageUrl})`}}
@@ -47,6 +48,11 @@ const Card = ({ event, hasOrderLink, hidePrice }: CardProps) => {
           <p className="p-semibold-14 w-min rounded-full bg-grey-500/10 px-4 py-1 text-grey-500 line-clamp-1">
             {event.category.name}
           </p>
+          {hasEventEnded && (
+            <span className="p-semibold-14 w-min rounded-full bg-red-100 px-4 py-1 text-red-500">
+              Past
+            </span>
+          )}
         </div>}
 
         <p className="p-medium-16 p-medium-18 text-grey-500">
