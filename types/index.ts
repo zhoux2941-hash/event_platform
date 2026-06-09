@@ -58,7 +58,7 @@ export type DeleteEventParams = {
 
 export type GetAllEventsParams = {
   query: string
-  category: string
+  categoryId: string
   limit: number
   page: number
 }

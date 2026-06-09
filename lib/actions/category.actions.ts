@@ -9,7 +9,17 @@ export const createCategory = async ({ categoryName }: CreateCategoryParams) => 
   try {
     await connectToDatabase();
 
-    const newCategory = await Category.create({ name: categoryName });
+    const trimmed = categoryName.trim();
+    if (!trimmed) throw new Error('Category name is required');
+
+    // Case-insensitive exact match to prevent duplicates like "Art" vs "art"
+    const existing = await Category.findOne({
+      name: { $regex: `^${trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' },
+    });
+
+    if (existing) return JSON.parse(JSON.stringify(existing));
+
+    const newCategory = await Category.create({ name: trimmed });
 
     return JSON.parse(JSON.stringify(newCategory));
   } catch (error) {
@@ -21,7 +31,7 @@ export const getAllCategories = async () => {
   try {
     await connectToDatabase();
 
-    const categories = await Category.find();
+    const categories = await Category.find().sort({ name: 1 });
 
     return JSON.parse(JSON.stringify(categories));
   } catch (error) {
