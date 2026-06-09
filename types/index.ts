@@ -95,6 +95,7 @@ export type Event = {
   category: {
     _id: string
     name: string
+    slug: string
   }
 }
 

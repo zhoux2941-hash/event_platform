@@ -17,14 +17,14 @@ import {
   GetRelatedEventsByCategoryParams,
 } from '@/types'
 
-const getCategoryByName = async (name: string) => {
-  return Category.findOne({ name: { $regex: name, $options: 'i' } })
+const getCategoryBySlug = async (slug: string) => {
+  return Category.findOne({ slug })
 }
 
 const populateEvent = (query: any) => {
   return query
     .populate({ path: 'organizer', model: User, select: '_id firstName lastName' })
-    .populate({ path: 'category', model: Category, select: '_id name' })
+    .populate({ path: 'category', model: Category, select: '_id name slug' })
 }
 
 // CREATE
@@ -100,7 +100,7 @@ export async function getAllEvents({ query, limit = 6, page, category }: GetAllE
     await connectToDatabase()
 
     const titleCondition = query ? { title: { $regex: query, $options: 'i' } } : {}
-    const categoryCondition = category ? await getCategoryByName(category) : null
+    const categoryCondition = category ? await getCategoryBySlug(category) : null
     const conditions = {
       $and: [titleCondition, categoryCondition ? { category: categoryCondition._id } : {}],
     }

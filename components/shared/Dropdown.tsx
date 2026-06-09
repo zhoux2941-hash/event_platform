@@ -29,13 +29,31 @@ type DropdownProps = {
 const Dropdown = ({ value, onChangeHandler }: DropdownProps) => {
   const [categories, setCategories] = useState<ICategory[]>([])
   const [newCategory, setNewCategory] = useState('');
+  const [error, setError] = useState('');
 
   const handleAddCategory = () => {
+    setError('');
+    if (!newCategory.trim()) {
+      setError('Please enter a category name');
+      return;
+    }
+
     createCategory({
       categoryName: newCategory.trim()
     })
       .then((category) => {
-        setCategories((prevState) => [...prevState, category])
+        if (category) {
+          // If the category was already existing (duplicate), it is returned as-is;
+          // either way we merge it into the list (de-duplicated by _id).
+          setCategories((prevState) => {
+            if (prevState.some((c) => c._id === category._id)) return prevState;
+            return [...prevState, category];
+          });
+          setNewCategory('');
+        }
+      })
+      .catch(() => {
+        setError('Failed to add category. Please try again.');
       })
   }
 
@@ -67,7 +85,14 @@ const Dropdown = ({ value, onChangeHandler }: DropdownProps) => {
             <AlertDialogHeader>
               <AlertDialogTitle>New Category</AlertDialogTitle>
               <AlertDialogDescription>
-                <Input type="text" placeholder="Category name" className="input-field mt-3" onChange={(e) => setNewCategory(e.target.value)} />
+                <Input
+                  type="text"
+                  placeholder="Category name"
+                  className="input-field mt-3"
+                  value={newCategory}
+                  onChange={(e) => { setNewCategory(e.target.value); setError(''); }}
+                />
+                {error && <p className="text-red-500 text-sm mt-1">{error}</p>}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
