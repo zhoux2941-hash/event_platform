@@ -87,6 +87,22 @@ export function removeKeysFromQuery({ params, keysToRemove }: RemoveUrlQueryPara
   )
 }
 
+/**
+ * Clamp a raw page value into the valid range [1, totalPages].
+ *
+ * Handles every edge case the pagination callers can hit:
+ *   - NaN / undefined / null / empty string → 1
+ *   - 0 or negative numbers                → 1
+ *   - values beyond the last page           → totalPages
+ *   - no data at all (totalItems = 0)       → 1
+ */
+export function normalizePage(rawPage: number | string | null | undefined, totalItems: number, limit: number): number {
+  const totalPages = Math.max(1, Math.ceil(totalItems / limit))
+  const parsed = Number(rawPage)
+  if (!Number.isFinite(parsed) || parsed < 1) return 1
+  return Math.min(Math.floor(parsed), totalPages)
+}
+
 export const handleError = (error: unknown) => {
   console.error(error)
   throw new Error(typeof error === 'string' ? error : JSON.stringify(error))

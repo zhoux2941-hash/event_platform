@@ -60,13 +60,13 @@ export type GetAllEventsParams = {
   query: string
   category: string
   limit: number
-  page: number
+  page: number | string
 }
 
 export type GetEventsByUserParams = {
   userId: string
   limit?: number
-  page: number
+  page: number | string
 }
 
 export type GetRelatedEventsByCategoryParams = {

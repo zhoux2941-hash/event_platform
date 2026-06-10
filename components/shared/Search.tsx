@@ -15,15 +15,23 @@ const Search = ({ placeholder = 'Search title...' }: { placeholder?: string }) =
     const delayDebounceFn = setTimeout(() => {
       let newUrl = '';
 
+      // Strip the current 'page' param so the user always lands on page 1
+      // after a filter change — prevents empty results when the old page
+      // is beyond the new result set.
+      const paramsWithoutPage = removeKeysFromQuery({
+        params: searchParams.toString(),
+        keysToRemove: ['page'],
+      })
+
       if(query) {
         newUrl = formUrlQuery({
-          params: searchParams.toString(),
+          params: paramsWithoutPage.split('?')[1] || '',
           key: 'query',
           value: query
         })
       } else {
         newUrl = removeKeysFromQuery({
-          params: searchParams.toString(),
+          params: paramsWithoutPage.split('?')[1] || '',
           keysToRemove: ['query']
         })
       }
