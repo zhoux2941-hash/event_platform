@@ -15,15 +15,19 @@ const Search = ({ placeholder = 'Search title...' }: { placeholder?: string }) =
     const delayDebounceFn = setTimeout(() => {
       let newUrl = '';
 
+      const params = new URLSearchParams(searchParams.toString())
+      params.delete('page')
+      const cleanParams = params.toString()
+
       if(query) {
         newUrl = formUrlQuery({
-          params: searchParams.toString(),
+          params: cleanParams,
           key: 'query',
           value: query
         })
       } else {
         newUrl = removeKeysFromQuery({
-          params: searchParams.toString(),
+          params: cleanParams,
           keysToRemove: ['query']
         })
       }

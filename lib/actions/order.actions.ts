@@ -3,7 +3,7 @@
 import Stripe from 'stripe';
 import { CheckoutOrderParams, CreateOrderParams, GetOrdersByEventParams, GetOrdersByUserParams } from "@/types"
 import { redirect } from 'next/navigation';
-import { handleError } from '../utils';
+import { handleError, sanitizePage } from '../utils';
 import { connectToDatabase } from '../database';
 import Order from '../database/models/order.model';
 import Event from '../database/models/event.model';
@@ -121,8 +121,12 @@ export async function getOrdersByUser({ userId, limit = 3, page }: GetOrdersByUs
   try {
     await connectToDatabase()
 
-    const skipAmount = (Number(page) - 1) * limit
     const conditions = { buyer: userId }
+
+    const ordersCount = await Order.distinct('event._id').countDocuments(conditions)
+    const totalPages = Math.ceil(ordersCount / limit)
+    const safePage = sanitizePage(page, totalPages)
+    const skipAmount = (safePage - 1) * limit
 
     const orders = await Order.distinct('event._id')
       .find(conditions)
@@ -139,9 +143,7 @@ export async function getOrdersByUser({ userId, limit = 3, page }: GetOrdersByUs
         },
       })
 
-    const ordersCount = await Order.distinct('event._id').countDocuments(conditions)
-
-    return { data: JSON.parse(JSON.stringify(orders)), totalPages: Math.ceil(ordersCount / limit) }
+    return { data: JSON.parse(JSON.stringify(orders)), totalPages }
   } catch (error) {
     handleError(error)
   }

@@ -3,12 +3,13 @@ import Collection from '@/components/shared/Collection'
 import Search from '@/components/shared/Search';
 import { Button } from '@/components/ui/button'
 import { getAllEvents } from '@/lib/actions/event.actions';
+import { sanitizePage } from '@/lib/utils';
 import { SearchParamProps } from '@/types';
 import Image from 'next/image'
 import Link from 'next/link'
 
 export default async function Home({ searchParams }: SearchParamProps) {
-  const page = Number(searchParams?.page) || 1;
+  const page = sanitizePage(searchParams?.page);
   const searchText = (searchParams?.query as string) || '';
   const category = (searchParams?.category as string) || '';
 

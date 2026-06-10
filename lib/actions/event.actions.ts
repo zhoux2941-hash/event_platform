@@ -6,7 +6,7 @@ import { connectToDatabase } from '@/lib/database'
 import Event from '@/lib/database/models/event.model'
 import User from '@/lib/database/models/user.model'
 import Category from '@/lib/database/models/category.model'
-import { handleError } from '@/lib/utils'
+import { handleError, sanitizePage } from '@/lib/utils'
 
 import {
   CreateEventParams,
@@ -105,18 +105,21 @@ export async function getAllEvents({ query, limit = 6, page, category }: GetAllE
       $and: [titleCondition, categoryCondition ? { category: categoryCondition._id } : {}],
     }
 
-    const skipAmount = (Number(page) - 1) * limit
+    const eventsCount = await Event.countDocuments(conditions)
+    const totalPages = Math.ceil(eventsCount / limit)
+    const safePage = sanitizePage(page, totalPages)
+    const skipAmount = (safePage - 1) * limit
+
     const eventsQuery = Event.find(conditions)
       .sort({ createdAt: 'desc' })
       .skip(skipAmount)
       .limit(limit)
 
     const events = await populateEvent(eventsQuery)
-    const eventsCount = await Event.countDocuments(conditions)
 
     return {
       data: JSON.parse(JSON.stringify(events)),
-      totalPages: Math.ceil(eventsCount / limit),
+      totalPages,
     }
   } catch (error) {
     handleError(error)
@@ -129,7 +132,10 @@ export async function getEventsByUser({ userId, limit = 6, page }: GetEventsByUs
     await connectToDatabase()
 
     const conditions = { organizer: userId }
-    const skipAmount = (page - 1) * limit
+    const eventsCount = await Event.countDocuments(conditions)
+    const totalPages = Math.ceil(eventsCount / limit)
+    const safePage = sanitizePage(page, totalPages)
+    const skipAmount = (safePage - 1) * limit
 
     const eventsQuery = Event.find(conditions)
       .sort({ createdAt: 'desc' })
@@ -137,9 +143,8 @@ export async function getEventsByUser({ userId, limit = 6, page }: GetEventsByUs
       .limit(limit)
 
     const events = await populateEvent(eventsQuery)
-    const eventsCount = await Event.countDocuments(conditions)
 
-    return { data: JSON.parse(JSON.stringify(events)), totalPages: Math.ceil(eventsCount / limit) }
+    return { data: JSON.parse(JSON.stringify(events)), totalPages }
   } catch (error) {
     handleError(error)
   }
@@ -155,8 +160,12 @@ export async function getRelatedEventsByCategory({
   try {
     await connectToDatabase()
 
-    const skipAmount = (Number(page) - 1) * limit
     const conditions = { $and: [{ category: categoryId }, { _id: { $ne: eventId } }] }
+
+    const eventsCount = await Event.countDocuments(conditions)
+    const totalPages = Math.ceil(eventsCount / limit)
+    const safePage = sanitizePage(page, totalPages)
+    const skipAmount = (safePage - 1) * limit
 
     const eventsQuery = Event.find(conditions)
       .sort({ createdAt: 'desc' })
@@ -164,9 +173,8 @@ export async function getRelatedEventsByCategory({
       .limit(limit)
 
     const events = await populateEvent(eventsQuery)
-    const eventsCount = await Event.countDocuments(conditions)
 
-    return { data: JSON.parse(JSON.stringify(events)), totalPages: Math.ceil(eventsCount / limit) }
+    return { data: JSON.parse(JSON.stringify(events)), totalPages }
   } catch (error) {
     handleError(error)
   }

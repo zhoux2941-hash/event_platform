@@ -31,15 +31,19 @@ const CategoryFilter = () => {
   const onSelectCategory = (category: string) => {
       let newUrl = '';
 
+      const params = new URLSearchParams(searchParams.toString())
+      params.delete('page')
+      const cleanParams = params.toString()
+
       if(category && category !== 'All') {
         newUrl = formUrlQuery({
-          params: searchParams.toString(),
+          params: cleanParams,
           key: 'category',
           value: category
         })
       } else {
         newUrl = removeKeysFromQuery({
-          params: searchParams.toString(),
+          params: cleanParams,
           keysToRemove: ['category']
         })
       }

@@ -87,6 +87,15 @@ export function removeKeysFromQuery({ params, keysToRemove }: RemoveUrlQueryPara
   )
 }
 
+export function sanitizePage(page: number | string | null | undefined, totalPages?: number): number {
+  const p = Number(page)
+  if (!Number.isFinite(p) || p < 1) return 1
+  const floored = Math.floor(p)
+  if (totalPages != null && totalPages > 0 && floored > totalPages) return totalPages
+  if (totalPages != null && totalPages === 0) return 1
+  return floored
+}
+
 export const handleError = (error: unknown) => {
   console.error(error)
   throw new Error(typeof error === 'string' ? error : JSON.stringify(error))
